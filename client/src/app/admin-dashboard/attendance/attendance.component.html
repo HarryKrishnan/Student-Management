@@ -1,0 +1,99 @@
+<div class="attendance-container">
+
+  <h2 class="title">Attendance Records</h2>
+
+  <!-- ✅ Error -->
+  <div *ngIf="error" class="error-box">
+    {{ error }}
+  </div>
+
+  <!-- ✅ Loading -->
+  <div *ngIf="loading" class="loading-box">
+    Loading attendance...
+  </div>
+
+  <!-- ✅ Filters -->
+  <div class="filters">
+
+    <input 
+      type="text" 
+      placeholder="🔍 Search student..."
+      [(ngModel)]="search"
+    />
+
+    <select [(ngModel)]="classFilter">
+      <option value="all">All Classes</option>
+      <option *ngFor="let c of classes">{{ c }}</option>
+    </select>
+
+    <select [(ngModel)]="divisionFilter">
+      <option value="all">All Divisions</option>
+      <option *ngFor="let d of divisions">{{ d }}</option>
+    </select>
+
+    <select [(ngModel)]="statusFilter">
+      <option value="all">All Status</option>
+      <option value="Present">Present</option>
+      <option value="Absent">Absent</option>
+    </select>
+
+    <div class="date-filter">
+      <label>From:</label>
+      <input type="date" [(ngModel)]="dateFrom" />
+
+      <label>To:</label>
+      <input type="date" [(ngModel)]="dateTo" />
+    </div>
+
+    <button class="clear-btn" (click)="clearFilters()">Clear</button>
+
+  </div>
+
+  <!-- ✅ Stats -->
+  <div class="stats-row">
+    <div class="stat-box present">
+      <h3>{{ presentCount }}</h3>
+      <p>Present</p>
+    </div>
+
+    <div class="stat-box absent">
+      <h3>{{ absentCount }}</h3>
+      <p>Absent</p>
+    </div>
+
+    <div class="stat-box total">
+      <h3>{{ totalCount }}</h3>
+      <p>Total Records</p>
+    </div>
+  </div>
+
+  <!-- ✅ Attendance Table -->
+  <table class="attendance-table">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Student</th>
+        <th>Class</th>
+        <th>Division</th>
+        <th>Status</th>
+        <th>Marked By</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr *ngFor="let row of filtered">
+        <td>{{ row.date }}</td>
+        <td>{{ row.student?.name }}</td>
+        <td>{{ row.className }}</td>
+        <td>{{ row.division }}</td>
+        <td>
+          <span class="tag" [ngClass]="row.status.toLowerCase()">
+            {{ row.status }}
+          </span>
+        </td>
+        <td>{{ row.teacher?.name }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+</div>

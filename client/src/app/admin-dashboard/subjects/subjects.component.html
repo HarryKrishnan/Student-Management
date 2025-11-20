@@ -1,0 +1,72 @@
+<div class="subjects-container">
+
+  <h2 class="title">📚 Manage Subjects</h2>
+  <p class="subtitle">Assign subjects to teachers & classes</p>
+
+  <!-- ✅ Add Subject Form Card -->
+  <div class="form-card">
+    <h3 class="section-title">➕ Add New Subject</h3>
+
+    <div class="form-row">
+
+      <!-- ✅ Subject Dropdown -->
+      <select [(ngModel)]="newSubject.name">
+        <option value="" disabled selected>Select Subject</option>
+        <option *ngFor="let s of subjectList" [value]="s">{{ s }}</option>
+      </select>
+
+      <!-- ✅ Teacher Dropdown (Filtered by subject) -->
+      <select [(ngModel)]="newSubject.teacherId">
+        <option value="" disabled selected>Select Teacher</option>
+        <option *ngFor="let t of filteredTeachers" [value]="t.id">
+          {{ t.name }}
+        </option>
+      </select>
+
+      <!-- ✅ Class Dropdown (Filtered by subject & teacher) -->
+      <select [(ngModel)]="newSubject.className">
+        <option value="" disabled selected>Select Class</option>
+        <option *ngFor="let c of filteredClasses" [value]="c">{{ c }}</option>
+      </select>
+
+      <button class="add-btn" (click)="addSubject()">Add</button>
+    </div>
+
+    <p *ngIf="message" class="success">{{ message }}</p>
+    <p *ngIf="error" class="error">{{ error }}</p>
+  </div>
+
+  <!-- ✅ Subjects Table -->
+  <div class="table-card">
+    <h3 class="section-title">📖 Subjects List</h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Subject</th>
+          <th>Teacher</th>
+          <th>Class</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let s of subjects; let i = index">
+          <td>{{ i + 1 }}</td>
+          <td>{{ s.name }}</td>
+          <td>{{ s.teacher?.name || "—" }}</td>
+          <td>{{ s.className }}</td>
+          <td>
+            <button class="delete-btn" (click)="deleteSubject(s.id)">
+              Delete
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="empty" *ngIf="subjects.length === 0">No subjects added yet 😕</p>
+  </div>
+
+</div>

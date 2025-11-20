@@ -1,0 +1,289 @@
+<div class="teacher-dashboard-layout">
+
+  <!-- ✅ Top Right Logout -->
+  <div class="top-nav">
+    <button class="logout-btn" (click)="logout()">
+      <span class="material-icons">logout</span>
+      Logout
+    </button>
+  </div>
+
+  <!-- ✅ Sidebar -->
+  <div class="teacher-sidebar">
+    <div class="sidebar-header">
+      <h3>Class Teacher</h3>
+      <p class="sidebar-subtitle">Welcome, {{ teacherName }}</p>
+    </div>
+
+    <ul class="sidebar-nav">
+  <li><a (click)="setView('overview')" [class.active]="currentView === 'overview'">📊 Dashboard Overview</a></li>
+  <li><a (click)="setView('attendance')" [class.active]="currentView === 'attendance'">📋 Take Attendance</a></li>
+  <li><a (click)="setView('roster')" [class.active]="currentView === 'roster'">🧑‍🎓 Student Roster</a></li>
+  <li><a (click)="setView('leave')" [class.active]="currentView === 'leave'">✉️ Leave Requests</a></li>
+  <li><a (click)="setView('events')" [class.active]="currentView === 'events'">🎉 Manage Events</a></li>
+  <li><a (click)="setView('exams')" [class.active]="currentView === 'exams'">📝 Exam Marks</a></li>
+  <li><a (click)="setView('academic')" [class.active]="currentView === 'academic'">📚 Academic Overview</a></li>
+
+  <!-- ✅ Keep only profile -->
+  <li><a (click)="setView('profile')" [class.active]="currentView === 'profile'">👤 My Profile</a></li>
+</ul>
+
+
+  </div>
+
+  <!-- ✅ Content Area -->
+  <div class="teacher-content-area">
+
+    <!-- 👉 Overview -->
+    <div *ngIf="currentView === 'overview'">
+      <div class="dashboard-header">
+        <h1>Class Teacher Dashboard</h1>
+        <p>Welcome, {{ teacherName }}</p>
+      </div>
+
+      <div class="kpi-section">
+        <div class="kpi-card"><h3>Total Students</h3><p>{{ totalStudents }}</p></div>
+        <div class="kpi-card"><h3>Present Today</h3><p>{{ presentToday }}</p></div>
+        <div class="kpi-card"><h3>Pending Leaves</h3><p>{{ pendingLeaves }}</p></div>
+      </div>
+    </div>
+
+     <!-- 👉 Attendance -->
+<div *ngIf="currentView === 'attendance'" class="attendance-panel">
+  <h2>Attendance Management</h2>
+
+  <div class="attendance-controls">
+    <input type="date" [(ngModel)]="selectedDate" />
+    <button (click)="markAllPresent()">Mark All Present</button>
+    <button (click)="saveAttendance()">Save Attendance</button>
+  </div>
+
+  <table class="attendance-table">
+    <thead>
+      <tr>
+        <th>Roll No</th>
+        <th>Name</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let s of filteredStudents">
+        <td>{{ s.rollNo }}</td>
+        <td>{{ s.name }}</td>
+        <td>
+          <select [(ngModel)]="s.present">
+            <option [ngValue]="true">Present</option>
+            <option [ngValue]="false">Absent</option>
+          </select>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 👉 Student Roster -->
+<div *ngIf="currentView === 'roster'" class="student-roster">
+  <h2>Student List</h2>
+
+  <div class="roster-search">
+    <input type="text" [(ngModel)]="searchTerm" placeholder="🔍 Search student..." />
+  </div>
+
+  <table class="roster-table">
+    <thead>
+      <tr>
+        <th (click)="sortBy('rollNo')">Roll No</th>
+        <th (click)="sortBy('name')">Name</th>
+        <th>Phone</th>
+        <th>Parent</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let s of filteredStudents">
+        <td>{{ s.rollNo }}</td>
+        <td>{{ s.name }}</td>
+        <td>{{ s.phone }}</td>
+        <td>{{ s.parentName }}</td>
+        <td><button class="approve-btn" (click)="startEdit(s)">Edit</button></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div *ngIf="editingStudent" class="edit-student-panel">
+    <h2>Edit Student</h2>
+    <label>Roll No:</label>
+    <input [(ngModel)]="editingStudent.rollNo" disabled>
+
+    <label>Name:</label>
+    <input [(ngModel)]="editingStudent.name">
+
+    <label>Phone:</label>
+    <input [(ngModel)]="editingStudent.phone">
+
+    <label>Parent:</label>
+    <input [(ngModel)]="editingStudent.parentName">
+
+    <button class="approve-btn" (click)="saveStudentEdit()">Save</button>
+    <button class="reject-btn" (click)="cancelEdit()">Cancel</button>
+  </div>
+</div>
+
+<!-- 👉 Leave Requests -->
+<div *ngIf="currentView === 'leave'">
+  <h2>Leave Requests</h2>
+
+  <table class="leave-table">
+    <thead>
+      <tr>
+        <th>Student</th>
+        <th>Reason</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let leave of leaveRequests">
+        <td>{{ leave.student }}</td>
+        <td>{{ leave.reason }}</td>
+        <td>{{ leave.status }}</td>
+        <td>
+          <button class="approve-btn" (click)="approveLeave(leave)" [disabled]="leave.status !== 'Pending'">Approve</button>
+          <button class="reject-btn" (click)="rejectLeave(leave)" [disabled]="leave.status !== 'Pending'">Reject</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 👉 Events -->
+<div *ngIf="currentView === 'events'">
+  <h2>Upcoming Events</h2>
+
+  <div class="attendance-controls">
+    <input placeholder="Event Title" [(ngModel)]="newEvent.title" />
+    <input type="date" [(ngModel)]="newEvent.date" />
+    <input placeholder="Description" [(ngModel)]="newEvent.description" />
+    <button (click)="addEvent()">Add Event</button>
+  </div>
+
+  <table class="leave-table">
+    <thead>
+      <tr><th>Title</th><th>Date</th><th>Description</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let e of events; let i = index">
+        <td>{{ e.title }}</td>
+        <td>{{ e.date }}</td>
+        <td>{{ e.description }}</td>
+        <td><button class="reject-btn" (click)="deleteEvent(i)">Delete</button></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 👉 Exams -->
+<div *ngIf="currentView === 'exams'">
+  <h2>Exam Marks</h2>
+
+  <div class="exam-filter">
+    <label>Select Subject:</label>
+    <select [(ngModel)]="selectedSubjectView">
+      <option *ngFor="let subj of subjectList">{{ subj }}</option>
+    </select>
+
+    <label>Select Exam:</label>
+    <select [(ngModel)]="selectedExamView">
+      <option *ngFor="let exam of examTypes">{{ exam }}</option>
+    </select>
+  </div>
+
+  <table class="exam-table">
+    <thead>
+      <tr><th>Roll No</th><th>Name</th><th>Marks</th></tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let s of studentsMarks">
+        <td>{{ s.rollNo }}</td>
+        <td>{{ s.name }}</td>
+        <td><ng-container *ngIf="selectedSubjectView === 'All Subjects'; else singleSubject">
+    <!-- Show all subjects marks -->
+    <div *ngFor="let subj of ['English','Maths','Science']">
+      <strong>{{subj}}:</strong>
+      {{ s.examMarks[subj][selectedExamView] }}
+    </div>
+  </ng-container>
+
+  <ng-template #singleSubject>
+    {{ s.examMarks[selectedSubjectView][selectedExamView] }}
+  </ng-template></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 👉 Academic -->
+<div *ngIf="currentView === 'academic'">
+  <h2>Academic Overview</h2>
+
+  <div class="filter-box">
+    <label>Filter:</label>
+    <select [(ngModel)]="subjectFilter" class="styled-select">
+      <option value="All">All</option>
+      <option *ngFor="let subj of subjectList">{{ subj }}</option>
+    </select>
+  </div>
+
+  <table class="exam-table">
+    <thead>
+      <tr>
+        <th>Subject</th>
+        <th>Average Marks</th>
+        <th>Pending Assignments</th>
+        <th>Latest Resource</th>
+        <th>Last Updated</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let s of filteredSubjects">
+        <td>{{ s.name }}</td>
+        <td>{{ s.averageMarks }}%</td>
+        <td>{{ s.pendingAssignments }}</td>
+        <td>{{ s.latestResource }}</td>
+        <td>{{ s.lastUpdated }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 👉 Profile -->
+<div *ngIf="currentView === 'profile'" class="profile-panel">
+  <div class="profile-header">
+    <span class="material-icons profile-icon">person</span>
+    <h2>My Profile</h2>
+  </div>
+
+  <div class="profile-row"><strong>Name:</strong> {{ teacherProfile.name }}</div>
+  <div class="profile-row"><strong>Email:</strong> {{ teacherProfile.email }}</div>
+  <div class="profile-row"><strong>Phone:</strong> {{ teacherProfile.phone }}</div>
+  <div class="profile-row"><strong>Role:</strong> {{ teacherProfile.role }}</div>
+  <div class="profile-row" *ngIf="teacherProfile.classInCharge">
+    <strong>Class In-Charge:</strong> {{ teacherProfile.classInCharge }}
+  </div>
+  <div class="profile-row"><strong>Subjects:</strong> {{ teacherProfile.subjects.join(', ') }}</div>
+
+  <hr class="profile-divider">
+
+  <h3>Leave Summary</h3>
+  <div class="profile-stats">
+    <div class="profile-stat-box">
+      <small>Total</small><strong>{{ teacherProfile.totalLeaves }}</strong>
+    </div>
+    <div class="profile-stat-box">
+      <small>Used</small><strong>{{ teacherProfile.usedLeaves }}</strong>
+    </div>
+    <div class="profile-stat-box">
+      <small>Remaining</small><strong>{{ teacherProfile.totalLeaves - teacherProfile.usedLeaves }}</strong>
+    </div>
+  </div>
+</div>
