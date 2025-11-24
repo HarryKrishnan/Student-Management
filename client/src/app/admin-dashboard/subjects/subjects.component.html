@@ -1,36 +1,34 @@
 <div class="subjects-container">
 
   <h2 class="title">📚 Manage Subjects</h2>
-  <p class="subtitle">Assign subjects to teachers & classes</p>
+  <p class="subtitle">Assign subjects to teachers</p>
 
   <!-- ✅ Add Subject Form Card -->
   <div class="form-card">
     <h3 class="section-title">➕ Add New Subject</h3>
 
-    <div class="form-row">
+    <form (ngSubmit)="addSubject()" class="subject-form">
 
-      <!-- ✅ Subject Dropdown -->
-      <select [(ngModel)]="newSubject.name">
-        <option value="" disabled selected>Select Subject</option>
-        <option *ngFor="let s of subjectList" [value]="s">{{ s }}</option>
-      </select>
+      <!-- ✅ Subject Name Input -->
+      <div class="form-group">
+        <label>Subject Name</label>
+        <input type="text" [(ngModel)]="newSubject.name" name="subjectName"
+          placeholder="Enter subject name (e.g., Physics, Chemistry)" required />
+      </div>
 
-      <!-- ✅ Teacher Dropdown (Filtered by subject) -->
-      <select [(ngModel)]="newSubject.teacherId">
-        <option value="" disabled selected>Select Teacher</option>
-        <option *ngFor="let t of filteredTeachers" [value]="t.id">
-          {{ t.name }}
-        </option>
-      </select>
+      <!-- ✅ Teacher Dropdown -->
+      <div class="form-group">
+        <label>Teacher</label>
+        <select [(ngModel)]="newSubject.teacherId" name="teacher" required>
+          <option value="" disabled selected>Select Teacher</option>
+          <option *ngFor="let t of teachers" [value]="t.id">
+            {{ t.name }}
+          </option>
+        </select>
+      </div>
 
-      <!-- ✅ Class Dropdown (Filtered by subject & teacher) -->
-      <select [(ngModel)]="newSubject.className">
-        <option value="" disabled selected>Select Class</option>
-        <option *ngFor="let c of filteredClasses" [value]="c">{{ c }}</option>
-      </select>
-
-      <button class="add-btn" (click)="addSubject()">Add</button>
-    </div>
+      <button type="submit" class="add-btn">💾 Add Subject</button>
+    </form>
 
     <p *ngIf="message" class="success">{{ message }}</p>
     <p *ngIf="error" class="error">{{ error }}</p>
@@ -46,7 +44,6 @@
           <th>#</th>
           <th>Subject</th>
           <th>Teacher</th>
-          <th>Class</th>
           <th>Action</th>
         </tr>
       </thead>
@@ -55,8 +52,7 @@
         <tr *ngFor="let s of subjects; let i = index">
           <td>{{ i + 1 }}</td>
           <td>{{ s.name }}</td>
-          <td>{{ s.teacher?.name || "—" }}</td>
-          <td>{{ s.className }}</td>
+          <td>{{ s.class_teacher?.name || s.teacher?.name || "—" }}</td>
           <td>
             <button class="delete-btn" (click)="deleteSubject(s.id)">
               Delete

@@ -25,7 +25,7 @@ export class EventsComponent implements OnInit {
     createdBy: 'Admin',
   };
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService) { }
 
   ngOnInit(): void {
     this.load();
@@ -33,7 +33,18 @@ export class EventsComponent implements OnInit {
 
   load() {
     this.api.getAdminEvents().subscribe({
-      next: (res) => (this.events = res),
+      next: (res: any) => {
+        console.log('Events API Response:', res);
+
+        // Handle both response formats
+        if (res.events) {
+          this.events = res.events;
+        } else if (Array.isArray(res)) {
+          this.events = res;
+        } else {
+          this.events = [];
+        }
+      },
       error: (e) => console.error('events load error', e),
     });
   }

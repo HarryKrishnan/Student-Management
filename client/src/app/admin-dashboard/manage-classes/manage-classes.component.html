@@ -4,12 +4,7 @@
 
   <!-- 🔍 Search + Add -->
   <div class="filter-bar">
-    <input
-      type="text"
-      [(ngModel)]="searchTerm"
-      placeholder="Search by class or teacher..."
-      class="search-box"
-    />
+    <input type="text" [(ngModel)]="searchTerm" placeholder="Search by class or teacher..." class="search-box" />
     <button class="add-btn" (click)="openAddModal()">➕ Add Class</button>
   </div>
 
@@ -27,8 +22,8 @@
       <tbody>
         <tr *ngFor="let c of filteredClasses; let i = index">
           <td>{{ i + 1 }}</td>
-          <td>{{ c.classNumber }}{{ c.division }}</td>
-          <td>{{ c.classTeacher }}</td>
+          <td>{{ c.class_number || c.classNumber }}{{ c.division }}</td>
+          <td>{{ c.class_teacher_name || c.classTeacher }}</td>
         </tr>
       </tbody>
     </table>
@@ -88,12 +83,10 @@
           <div *ngFor="let sub of subjectList" class="form-group">
             <label>{{ sub }}</label>
 
-            <select [(ngModel)]="newClass.subjectTeachers[sub]"
-                    [name]="'sub_' + sub">
+            <select [(ngModel)]="newClass.subjectTeachers[sub]" [name]="'sub_' + sub">
               <option [ngValue]="null">Select Teacher</option>
 
-              <option *ngFor="let t of getTeachersBySubject(sub)"
-                      [ngValue]="t.id">
+              <option *ngFor="let t of getTeachersBySubject(sub)" [ngValue]="t.id">
                 {{ t.name }}
               </option>
             </select>

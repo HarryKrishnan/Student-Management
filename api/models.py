@@ -167,7 +167,7 @@ class Leave(models.Model):
 # Subject Model
 class Subject(models.Model):
     name = models.CharField(max_length=100)
-    class_name = models.CharField(max_length=10)
+    class_name = models.CharField(max_length=10, null=True, blank=True)
     class_teacher = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
@@ -179,10 +179,11 @@ class Subject(models.Model):
     
     class Meta:
         db_table = 'subjects'
-        unique_together = [['name', 'class_name']]
     
     def __str__(self):
-        return f"{self.name} - {self.class_name}"
+        if self.class_name:
+            return f"{self.name} - {self.class_name}"
+        return self.name
 
 # Event Model
 class Event(models.Model):

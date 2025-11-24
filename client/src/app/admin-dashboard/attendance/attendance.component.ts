@@ -37,10 +37,29 @@ export class AttendanceComponent implements OnInit {
   loading = false;
   error: string | null = null;
 
-  constructor(private api: ApiService) {}
+  // Add/Edit modal
+  showModal = false;
+  editMode = false;
+  currentRecord: any = null;
+
+  // Form for adding/editing
+  attendanceForm = {
+    studentId: null as number | null,
+    date: '',
+    status: 'Present' as 'Present' | 'Absent',
+    className: '',
+    division: ''
+  };
+
+  students: any[] = [];
+  allClasses: any[] = [];
+
+  constructor(private api: ApiService) { }
 
   ngOnInit(): void {
     this.fetchAttendance();
+    this.loadStudents();
+    this.loadClasses();
   }
 
   fetchAttendance() {
@@ -51,8 +70,21 @@ export class AttendanceComponent implements OnInit {
       next: (res) => {
         console.log("✅ Attendance API:", res);
 
-        // ✅ FIXED: backend returns { message:'...', data:[...] }
-        this.attendance = res.data || [];
+        // ✅ Handle both response formats (including paginated)
+        if (res.attendance) {
+          this.attendance = res.attendance;
+        } else if (res.data) {
+          this.attendance = res.data;
+        } else if (res.results) {
+          // Django REST framework pagination format
+          this.attendance = res.results;
+        } else if (Array.isArray(res)) {
+          this.attendance = res;
+        } else {
+          this.attendance = [];
+        }
+
+        console.log('Attendance records loaded:', this.attendance.length);
 
         // ✅ Build class dropdown list
         const classSet = new Set<string>();
@@ -67,6 +99,143 @@ export class AttendanceComponent implements OnInit {
         this.error = err.error?.message || 'Failed to fetch attendance.';
       },
       complete: () => (this.loading = false),
+    });
+  }
+
+  loadStudents() {
+    this.api.getUsersByRole('student').subscribe({
+      next: (res: any) => {
+        if (res.users) {
+          this.students = res.users;
+        } else if (Array.isArray(res)) {
+          this.students = res;
+        }
+        console.log('Students loaded:', this.students.length);
+      },
+      error: (err) => console.error('Error loading students:', err)
+    });
+  }
+
+  loadClasses() {
+    this.api.getAllClasses().subscribe({
+      next: (res: any) => {
+        if (res.classes) {
+          this.allClasses = res.classes;
+        } else if (res.results) {
+          this.allClasses = res.results;
+        } else if (Array.isArray(res)) {
+          this.allClasses = res;
+        }
+        console.log('Classes loaded:', this.allClasses.length);
+      },
+      error: (err) => console.error('Error loading classes:', err)
+    });
+  }
+
+  // Open modal to add new attendance
+  openAddModal() {
+    this.editMode = false;
+    this.showModal = true;
+    this.attendanceForm = {
+      studentId: null,
+      date: new Date().toISOString().split('T')[0], // Today's date
+      status: 'Present',
+      className: '',
+      division: ''
+    };
+  }
+
+  // Open modal to edit existing attendance
+  openEditModal(record: any) {
+    this.editMode = true;
+    this.showModal = true;
+    this.currentRecord = record;
+
+    this.attendanceForm = {
+      studentId: record.student?.id || null,
+      date: record.date,
+      status: record.status,
+      className: record.className || record.class_name || '',
+      division: record.division || ''
+    };
+  }
+
+  closeModal() {
+    this.showModal = false;
+    this.currentRecord = null;
+  }
+
+  // Save attendance (add or edit)
+  saveAttendance() {
+    if (!this.attendanceForm.studentId || !this.attendanceForm.date || !this.attendanceForm.status) {
+      alert('Please fill in all required fields!');
+      return;
+    }
+
+    const payload = {
+      student: this.attendanceForm.studentId,
+      date: this.attendanceForm.date,
+      status: this.attendanceForm.status,
+      class_name: this.attendanceForm.className,
+      division: this.attendanceForm.division,
+      teacher: 1, // TODO: Get current logged-in teacher ID
+      marked_by: 'Admin' // TODO: Get current user's name
+    };
+
+    console.log('Saving attendance with payload:', payload);
+    console.log('Payload types:', {
+      student: typeof payload.student,
+      teacher: typeof payload.teacher,
+      date: typeof payload.date,
+      status: typeof payload.status
+    });
+
+    if (this.editMode && this.currentRecord) {
+      // Update existing record
+      this.api.updateAttendance(this.currentRecord.id, payload).subscribe({
+        next: () => {
+          alert('✅ Attendance updated successfully');
+          this.closeModal();
+          this.fetchAttendance();
+        },
+        error: (err) => {
+          console.error('Error updating attendance:', err);
+          console.error('Backend error details:', err.error);
+          alert(JSON.stringify(err.error) || 'Error updating attendance');
+        }
+      });
+    } else {
+      // Create new record
+      this.api.markAttendance(payload).subscribe({
+        next: () => {
+          alert('✅ Attendance marked successfully');
+          this.closeModal();
+          this.fetchAttendance();
+        },
+        error: (err) => {
+          console.error('Error creating attendance:', err);
+          console.error('Backend error details:', err.error);
+          alert(JSON.stringify(err.error) || 'Error marking attendance');
+        }
+      });
+    }
+  }
+
+  // Delete attendance record
+  deleteAttendance(id: number) {
+    if (!confirm('Are you sure you want to delete this attendance record?')) {
+      return;
+    }
+
+    this.api.deleteAttendance(id).subscribe({
+      next: () => {
+        alert('✅ Attendance deleted successfully');
+        this.fetchAttendance();
+      },
+      error: (err) => {
+        console.error('Error deleting attendance:', err);
+        alert(err.error?.message || 'Error deleting attendance');
+      }
     });
   }
 

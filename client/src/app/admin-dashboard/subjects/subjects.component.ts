@@ -15,26 +15,16 @@ export class SubjectsComponent implements OnInit {
   subjects: any[] = [];
   teachers: any[] = [];
 
-  // ✅ All classes
-  classes: string[] = ['10A', '10B', '9A', '9B', '8A', '8B'];
-
-  // ✅ Subject dropdown list
-  subjectList: string[] = [
-    "English", "Hindi", "Maths", "Science", "Social Studies",
-    "Physics", "Chemistry", "Biology", "Computer"
-  ];
-
-  // ✅ New subject data
+  // ✅ New subject data - simplified to just name and teacher
   newSubject = {
     name: '',
-    teacherId: '',
-    className: ''
+    teacherId: ''
   };
 
   message: string | null = null;
   error: string | null = null;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService) { }
 
   ngOnInit() {
     this.fetchSubjects();
@@ -44,37 +34,50 @@ export class SubjectsComponent implements OnInit {
   /* ✅ Fetch subjects with teacher info */
   fetchSubjects() {
     this.api.getAllSubjects().subscribe({
-      next: (res) => (this.subjects = res.subjects),
-      error: (err) => console.error("❌ Error fetching subjects", err)
+      next: (res: any) => {
+        console.log('Subjects API Response:', res);
+
+        // Handle both response formats (including paginated responses)
+        if (res.subjects) {
+          this.subjects = res.subjects;
+        } else if (res.results) {
+          // Django REST framework pagination format
+          this.subjects = res.results;
+        } else if (Array.isArray(res)) {
+          this.subjects = res;
+        } else {
+          this.subjects = [];
+        }
+
+        console.log('Subjects loaded:', this.subjects);
+        console.log('Number of subjects:', this.subjects.length);
+      },
+      error: (err) => {
+        console.error("❌ Error fetching subjects", err);
+        this.subjects = [];
+      }
     });
   }
 
   /* ✅ Fetch all teachers */
   fetchTeachers() {
     this.api.getAllUsers().subscribe({
-      next: (res) => {
-        this.teachers = res.users.filter((u: any) => u.role === 'teacher');
+      next: (res: any) => {
+        console.log('Users API Response:', res);
+
+        // Handle both response formats and filter for teachers
+        let allUsers = [];
+        if (res.users) {
+          allUsers = res.users;
+        } else if (Array.isArray(res)) {
+          allUsers = res;
+        }
+
+        this.teachers = allUsers.filter((u: any) => u.role === 'teacher');
+        console.log('Teachers loaded:', this.teachers);
       },
       error: (err) => console.error("❌ Error fetching teachers", err)
     });
-  }
-
-  /* ✅ Filter teachers based on selected subject */
-  get filteredTeachers() {
-    if (!this.newSubject.name) return this.teachers;
-
-    return this.teachers.filter((t: any) => t.subject === this.newSubject.name);
-  }
-
-  /* ✅ Filter classes so duplicate subject-class combos cannot be added */
-  get filteredClasses() {
-    if (!this.newSubject.name) return this.classes;
-
-    return this.classes.filter(c =>
-      !this.subjects.some(s =>
-        s.name === this.newSubject.name && s.className === c
-      )
-    );
   }
 
   /* ✅ Add Subject */
@@ -82,18 +85,29 @@ export class SubjectsComponent implements OnInit {
     this.error = null;
     this.message = null;
 
-    if (!this.newSubject.name || !this.newSubject.teacherId || !this.newSubject.className) {
-      this.error = "All fields are required!";
+    if (!this.newSubject.name || !this.newSubject.teacherId) {
+      this.error = "Please fill in all fields!";
       return;
     }
 
-    this.api.createSubject(this.newSubject).subscribe({
+    // ✅ Backend expects snake_case field names
+    // Note: class_name set to 'General' until migration is run to make it optional
+    const payload = {
+      name: this.newSubject.name,
+      class_teacher: this.newSubject.teacherId,
+      class_name: 'General'  // Temporary default until migration makes it optional
+    };
+
+    console.log('Creating subject with payload:', payload);
+
+    this.api.createSubject(payload).subscribe({
       next: (res) => {
-        this.message = res.message;
+        this.message = "Subject added successfully!";
         this.fetchSubjects();
-        this.newSubject = { name: '', teacherId: '', className: '' };
+        this.newSubject = { name: '', teacherId: '' };
       },
       error: (err) => {
+        console.error('Error adding subject:', err);
         this.error = err.error?.message || "Error adding subject";
       }
     });
@@ -101,6 +115,10 @@ export class SubjectsComponent implements OnInit {
 
   /* ✅ Delete Subject */
   deleteSubject(id: number) {
+    if (!confirm('Are you sure you want to delete this subject?')) {
+      return;
+    }
+
     this.api.deleteSubject(id).subscribe({
       next: () => this.fetchSubjects(),
       error: (err) => console.error("❌ Error deleting subject", err)

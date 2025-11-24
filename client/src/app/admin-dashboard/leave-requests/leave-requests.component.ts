@@ -32,7 +32,7 @@ export class LeaveRequestsComponent implements OnInit {
   ];
   */
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService) { }
 
   // ============================
   // ✅ Load Student Leave List
@@ -43,8 +43,17 @@ export class LeaveRequestsComponent implements OnInit {
 
   loadStudentLeaves() {
     this.api.getAllLeaveRequests().subscribe({
-      next: (res) => {
-        this.studentLeaves = res;
+      next: (res: any) => {
+        console.log('Leave Requests API Response:', res);
+
+        // Handle both response formats
+        if (res.leaves) {
+          this.studentLeaves = res.leaves;
+        } else if (Array.isArray(res)) {
+          this.studentLeaves = res;
+        } else {
+          this.studentLeaves = [];
+        }
       },
       error: () => {
         console.log("❌ Error loading leave requests");
