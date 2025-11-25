@@ -45,6 +45,3 @@ build/
 
 # Angular
 .angular/
-
-# Stale duplicate api directory
-student_management_backend/api/

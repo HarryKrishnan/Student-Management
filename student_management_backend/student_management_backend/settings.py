@@ -69,9 +69,9 @@ WSGI_APPLICATION = 'student_management_backend.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'student_management',  # Your database name
+        'NAME': 'student_management_db',  # Your database name
         'USER': 'student_admin',                 # Your MySQL username
-        'PASSWORD': 'Mahin#982002',                 # Your MySQL password (leave empty if none)
+        'PASSWORD': 'your_password_here',                 # Your MySQL password (leave empty if none)
         'HOST': 'localhost',
         'PORT': '3306',
     }
@@ -124,4 +124,4 @@ REST_FRAMEWORK = {
 }
 
 # Custom User Model
-AUTH_USER_MODEL = 'api.User'
+AUTH_USER_MODEL = "api.User"

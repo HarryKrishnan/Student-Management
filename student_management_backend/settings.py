@@ -70,8 +70,8 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'student_management',  # Your database name
-        'USER': 'student_admin',                 # Your MySQL username
-        'PASSWORD': 'Mahin#982002',                 # Your MySQL password (leave empty if none)
+        'USER': 'root',                 # Your MySQL username
+        'PASSWORD': 'harimysql',                 # Your MySQL password (leave empty if none)
         'HOST': 'localhost',
         'PORT': '3306',
     }
