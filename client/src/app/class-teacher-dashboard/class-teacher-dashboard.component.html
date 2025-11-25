@@ -1,5 +1,17 @@
 <div class="teacher-dashboard-layout">
 
+  <!-- ✅ Check if Teacher is a Class Teacher -->
+  <div *ngIf="!isClassTeacher" class="not-class-teacher">
+    <div class="alert-message">
+      <h2>⚠️ Not a Class Teacher</h2>
+      <p>You have not been assigned as a class teacher. Only teachers with class assignments can access this dashboard.</p>
+      <p>Please contact the admin to assign you as a class teacher for a class.</p>
+    </div>
+  </div>
+
+  <!-- ✅ Show Dashboard Only if Teacher is a Class Teacher -->
+  <div *ngIf="isClassTeacher">
+
   <!-- ✅ Top Right Logout -->
   <div class="top-nav">
     <button class="logout-btn" (click)="logout()">

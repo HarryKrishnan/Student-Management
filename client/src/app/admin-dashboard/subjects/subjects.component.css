@@ -50,6 +50,14 @@ select {
   font-size: 14px;
 }
 
+input:disabled,
+.subject-display {
+  background: #f0f0f5;
+  color: #666;
+  cursor: not-allowed;
+  border-color: #ddd;
+}
+
 /* ✅ Buttons */
 .add-btn {
   background: #6b4cd9;
@@ -62,8 +70,14 @@ select {
   transition: 0.2s;
 }
 
-.add-btn:hover {
+.add-btn:hover:not(:disabled) {
   background: #5a3fc7;
+}
+
+.add-btn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .delete-btn {

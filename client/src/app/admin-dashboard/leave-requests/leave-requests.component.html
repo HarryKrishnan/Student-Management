@@ -29,11 +29,11 @@
 
       <tbody>
         <tr *ngFor="let s of studentLeaves">
-          <td>{{ s.studentName }}</td>
-          <td>{{ s.className }} - {{ s.division }}</td>
+          <td>{{ s.student_name }}</td>
+          <td>N/A</td>
           <td>{{ s.reason }}</td>
-          <td>{{ s.startDate | date }}</td>
-          <td>{{ s.endDate | date }}</td>
+          <td>{{ s.start_date | date }}</td>
+          <td>{{ s.end_date | date }}</td>
           <td>
             <span 
               [ngClass]="{

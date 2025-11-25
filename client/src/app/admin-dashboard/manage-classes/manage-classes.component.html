@@ -16,6 +16,7 @@
           <th>#</th>
           <th>Class</th>
           <th>Class Teacher</th>
+          <th>Teacher's Subject</th>
         </tr>
       </thead>
 
@@ -23,7 +24,8 @@
         <tr *ngFor="let c of filteredClasses; let i = index">
           <td>{{ i + 1 }}</td>
           <td>{{ c.class_number || c.classNumber }}{{ c.division }}</td>
-          <td>{{ c.class_teacher_name || c.classTeacher }}</td>
+          <td>{{ c.class_teacher_name || c.classTeacher || '-' }}</td>
+          <td>{{ getTeacherSubject(c.class_teacher || c.classTeacherId) || '-' }}</td>
         </tr>
       </tbody>
     </table>

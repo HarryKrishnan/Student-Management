@@ -37,26 +37,37 @@ export class ClassTeacherDashboardComponent implements OnInit {
   className: string = '';
   teacherProfile: any = {};
 
-  loadTeacherInfo() {
-    const user = JSON.parse(sessionStorage.getItem('user') || '{}');
+  isClassTeacher: boolean = false;
+  classInfo: any = null;
 
+  loadTeacherInfo() {
+    const user = JSON.parse(sessionStorage.getItem('user') || localStorage.getItem('user') || '{}');
     this.teacherId = user.id;
     this.teacherName = user.name;
 
-    // ✅ Load class assigned to this teacher
-    this.api.getTeacherClass(this.teacherId).subscribe((cls: any) => {
-      if (!cls) return;
+    // Use new API to check if this teacher is a class teacher
+    this.api.getClassForClassTeacher(this.teacherId).subscribe({
+      next: (cls: any) => {
+        if (!cls) {
+          this.isClassTeacher = false;
+          return;
+        }
+        this.isClassTeacher = true;
+        this.classInfo = cls;
+        this.classId = cls.id;
+        this.className = cls.class_number ? `${cls.class_number}${cls.division}` : (cls.className || '');
+        this.teacherProfile = cls.class_teacher_name ? { name: cls.class_teacher_name } : {};
 
-      this.classId = cls.id;
-      this.className = cls.className;
-      this.teacherProfile = cls.teacherProfile || {};
-
-      // ✅ Load Dashboard Data
-      this.loadStudents();
-      this.loadAttendance();
-      this.loadLeaveRequests();
-      this.loadEvents();
-      this.loadTeacherSubjects();
+        // ✅ Load Dashboard Data
+        this.loadStudents();
+        this.loadAttendance();
+        this.loadLeaveRequests();
+        this.loadEvents();
+        this.loadTeacherSubjects();
+      },
+      error: () => {
+        this.isClassTeacher = false;
+      }
     });
   }
 

@@ -85,15 +85,23 @@ export class SubjectsComponent implements OnInit {
     this.error = null;
     this.message = null;
 
-    if (!this.newSubject.name || !this.newSubject.teacherId) {
-      this.error = "Please fill in all fields!";
+    if (!this.newSubject.teacherId) {
+      this.error = "Please select a teacher!";
+      return;
+    }
+
+    // Find the selected teacher to get their subject
+    const selectedTeacher = this.teachers.find((t: any) => t.id === Number(this.newSubject.teacherId));
+    
+    if (!selectedTeacher || !selectedTeacher.subject) {
+      this.error = "Selected teacher has no subject assigned!";
       return;
     }
 
     // ✅ Backend expects snake_case field names
-    // Note: class_name set to 'General' until migration is run to make it optional
+    // Use the teacher's subject, not a user-entered one
     const payload = {
-      name: this.newSubject.name,
+      name: selectedTeacher.subject,  // Use teacher's actual subject
       class_teacher: this.newSubject.teacherId,
       class_name: 'General'  // Temporary default until migration makes it optional
     };
@@ -123,5 +131,12 @@ export class SubjectsComponent implements OnInit {
       next: () => this.fetchSubjects(),
       error: (err) => console.error("❌ Error deleting subject", err)
     });
+  }
+
+  /* ✅ Get teacher's subject */
+  getTeacherSubject(teacherId: any): string {
+    if (!teacherId) return '';
+    const teacher = this.teachers.find((t: any) => t.id === Number(teacherId));
+    return teacher?.subject || '';
   }
 }

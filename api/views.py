@@ -151,7 +151,7 @@ class AttendanceViewSet(viewsets.ModelViewSet):
         
         return queryset.order_by('-date')
 
-# Leave ViewSet
+
 class LeaveViewSet(viewsets.ModelViewSet):
     queryset = Leave.objects.all()
     serializer_class = LeaveSerializer
@@ -168,6 +168,48 @@ class LeaveViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(status=status_filter)
         
         return queryset.order_by('-created_at')
+    
+    def create(self, request, *args, **kwargs):
+        print("LEAVE CREATE RAW DATA:", request.data)
+
+        serializer = self.get_serializer(data=request.data)
+        print(serializer.initial_data)
+        serializer.is_valid(raise_exception=True)
+
+        # 🔍 See what DRF actually passes to the model
+        print("LEAVE VALIDATED DATA:", serializer.validated_data)
+
+        self.perform_create(serializer)
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def partial_update(self, request, *args, **kwargs):
+        print(request.data)
+        kwargs['partial'] = True
+        return super().update(request, *args, **kwargs)
+
+# Leave ViewSet
+# class LeaveViewSet(viewsets.ModelViewSet):
+#     queryset = Leave.objects.all()
+#     serializer_class = LeaveSerializer
+#     permission_classes = [AllowAny]
+    
+#     def get_queryset(self):
+#         queryset = Leave.objects.all()
+#         student_id = self.request.query_params.get('student')
+#         status_filter = self.request.query_params.get('status')
+        
+#         if student_id:
+#             queryset = queryset.filter(student_id=student_id)
+#         if status_filter:
+#             queryset = queryset.filter(status=status_filter)
+        
+#         return queryset.order_by('-created_at')
+    
+#     # ✅ Allow partial updates via PATCH
+#     def partial_update(self, request, *args, **kwargs):
+#         kwargs['partial'] = True
+#         return super().update(request, *args, **kwargs)
 
 # Subject ViewSet
 class SubjectViewSet(viewsets.ModelViewSet):

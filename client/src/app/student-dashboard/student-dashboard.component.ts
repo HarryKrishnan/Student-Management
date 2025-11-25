@@ -1,8 +1,10 @@
-import { Component, OnInit, AfterViewInit } from '@angular/core';
+import { Component, OnInit, AfterViewInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Chart, registerables } from 'chart.js/auto';
 import { ApiService } from '../services/api.service';
+import { interval, Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 
 Chart.register(...registerables);
 
@@ -13,38 +15,27 @@ Chart.register(...registerables);
   standalone: true,
   imports: [CommonModule, FormsModule],
 })
-export class StudentDashboardComponent implements OnInit, AfterViewInit {
-  // ==========================================
-  // ✅ MAIN PROPERTIES
-  // ==========================================
+export class StudentDashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   profile: any = null;
   attendance: any;
-
-  // TEMP DATA (until backend builds)
   allHomeworks: any[] = [];
   allMarks: any[] = [];
-  allExams: any[] = [];   // ✅ EVENTS WILL BE ADDED HERE
-
-  // Dynamic subjects
+  allExams: any[] = [];
   subjects: string[] = ['All'];
   selectedSubject: string = 'All';
-
-  // Display lists
   displayedHomeworks: any[] = [];
   displayedMarks: any[] = [];
   displayedExams: any[] = [];
   displayedTeacherContact: any;
-
-  // Teachers (temporary)
   subjectTeachers: any[] = [];
   classAdvisor: any;
-
-  // Leave
   pastLeaveRequests: any[] = [];
   isLeaveModalOpen = false;
-
-  // Profile Modal
   isProfileModalOpen = false;
+  attendanceChart: any;
+  gradesChart: any;
+  averageGrade = 0;
+  schoolNews = 'Our vision is to foster a learning environment where every student can achieve their full potential. *** Upcoming: Parent-Teacher meetings next Tuesday. ***';
 
   leaveRequest = {
     reason: '',
@@ -53,26 +44,16 @@ export class StudentDashboardComponent implements OnInit, AfterViewInit {
     details: '',
   };
 
-  // Charts
-  attendanceChart: any;
-  gradesChart: any;
-
-  // Avg grade
-  averageGrade = 0;
-
-  schoolNews =
-    'Our vision is to foster a learning environment where every student can achieve their full potential. *** Upcoming: Parent-Teacher meetings next Tuesday. ***';
+  private destroy$ = new Subject<void>();
+  private refreshInterval = 10000; // ✅ REAL-TIME: Refresh every 10 seconds
 
   constructor(private api: ApiService) {}
 
-  // ==========================================
-  // ✅ LOAD PROFILE + SUBJECTS + LEAVE HISTORY + EVENTS
-  // ==========================================
   ngOnInit() {
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     if (!user?.id) return;
 
-    // ✅ Profile
+    // Load profile and basic data
     this.api.getStudentProfile(user.id).subscribe({
       next: (res) => {
         this.profile = {
@@ -85,24 +66,19 @@ export class StudentDashboardComponent implements OnInit, AfterViewInit {
       error: (err) => console.error('❌ Profile API Error:', err),
     });
 
-    // ✅ Subjects
     this.api.getStudentSubjects(user.id).subscribe({
       next: (subjects: any) =>
         (this.subjects = ['All', ...(Array.isArray(subjects) ? subjects : [])]),
       error: () => (this.subjects = ['All']),
     });
 
-    // ✅ Leave History
-    this.loadLeaveHistory();
-
-    // ✅ Events (REAL from backend)
+    // Load leave requests with real-time polling
+    this.loadLeaveHistory(user.id);
+    
     this.loadStudentEvents(user.id);
 
-    // =======================================================
-    // ✅ TEMPORARY STATIC MOCK DATA (Assignments, Marks)
-    // =======================================================
+    // Default mock data
     this.attendance = { present: 120, absent: 5 };
-
     this.classAdvisor = {
       title: 'Class Advisor',
       name: 'Mrs. Anita Sharma',
@@ -118,7 +94,6 @@ export class StudentDashboardComponent implements OnInit, AfterViewInit {
     ];
 
     this.displayedTeacherContact = this.classAdvisor;
-
     this.allHomeworks = [
       { subject: 'Math', title: 'Algebra II Worksheet', dueDate: '2025-11-01' },
       { subject: 'Science', title: 'Biology Lab Report', dueDate: '2025-11-05' },
@@ -134,127 +109,122 @@ export class StudentDashboardComponent implements OnInit, AfterViewInit {
       { subject: 'English', score: 85 }
     ];
 
-    // ✅ Exams no longer needed, replaced by events
-    // this.allExams gets overwritten via API
-
     this.filterDashboard();
     this.calculateAverageGrade();
+
+    // 🔄 REAL-TIME POLLING: Auto-refresh leave requests and events every 10 seconds
+    interval(this.refreshInterval)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        console.log('🔄 Real-time sync: Refreshing leave requests and events...');
+        this.loadLeaveHistory(user.id);
+        this.loadStudentEvents(user.id);
+      });
   }
 
-  // ✅ LOAD LEAVE HISTORY
-  loadLeaveHistory() {
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
-    if (!user?.id) return;
-
-    this.api.getLeaveHistory(user.id).subscribe({
-      next: (res) => (this.pastLeaveRequests = res),
+  loadLeaveHistory(studentId: number) {
+    this.api.getLeaveHistory(studentId).subscribe({
+      next: (res) => {
+        this.pastLeaveRequests = Array.isArray(res) ? res : (res?.results || []);
+        console.log('✅ Leave requests updated:', this.pastLeaveRequests);
+      },
       error: (err) => console.error('❌ Leave load error', err),
     });
   }
 
-  // ✅ LOAD EVENTS FOR STUDENT
   private loadStudentEvents(studentId: number) {
-    this.api.getStudentEvents(studentId).subscribe({
+    // Load all events that are for 'ALL' audience (public events)
+    this.api.getAllEvents().subscribe({
       next: (events) => {
-        // Convert API event format → student widget format
-        this.allExams = events.map((e: any) => ({
-          subject: 'Event',
-          title: e.title,
-          date: e.date
-        }));
-
+        // Filter for public events or events specific to the student's class
+        if (Array.isArray(events)) {
+          this.allExams = events.map((e: any) => ({
+            subject: 'Event',
+            title: e.title,
+            date: e.date,
+            description: e.description || '',
+            audience: e.audience
+          }));
+        } else {
+          this.allExams = [];
+        }
+        console.log('✅ Events loaded:', this.allExams);
         this.filterDashboard();
       },
-      error: (err) => console.error("❌ Events load error:", err)
+      error: (err) => {
+        console.error("❌ Events load error:", err);
+        this.allExams = [];
+      }
     });
   }
 
-  // ==========================================
-  // ✅ AFTER VIEW INIT (CHARTS)
-  // ==========================================
   ngAfterViewInit() {
     this.createAttendanceChart();
     this.createGradesChart(this.displayedMarks);
   }
 
-  // ==========================================
-  // ✅ FILTER DASHBOARD
-  // ==========================================
   filterDashboard() {
-    this.displayedHomeworks =
-      this.selectedSubject === 'All'
-        ? this.allHomeworks
-        : this.allHomeworks.filter((h) => h.subject === this.selectedSubject);
-
-    this.displayedMarks =
-      this.selectedSubject === 'All'
-        ? this.allMarks
-        : this.allMarks.filter((m) => m.subject === this.selectedSubject);
-
-    // ✅ DO NOT FILTER EVENTS BY SUBJECT
+    this.displayedHomeworks = this.selectedSubject === 'All' ? this.allHomeworks : this.allHomeworks.filter((h) => h.subject === this.selectedSubject);
+    this.displayedMarks = this.selectedSubject === 'All' ? this.allMarks : this.allMarks.filter((m) => m.subject === this.selectedSubject);
     this.displayedExams = [...this.allExams];
-
-    this.displayedTeacherContact =
-      this.selectedSubject === 'All'
-        ? this.classAdvisor
-        : this.subjectTeachers.find((t) => t.subject === this.selectedSubject) ||
-          this.classAdvisor;
-
+    this.displayedTeacherContact = this.selectedSubject === 'All' ? this.classAdvisor : this.subjectTeachers.find((t) => t.subject === this.selectedSubject) || this.classAdvisor;
     this.calculateAverageGrade();
-
     if (this.gradesChart) this.createGradesChart(this.displayedMarks);
   }
 
-  // ==========================================
-  // ✅ SUBMIT LEAVE (POST)
-  // ==========================================
   submitLeaveRequest() {
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     if (!user?.id) return;
 
-    this.api.applyLeave(user.id, this.leaveRequest).subscribe({
-      next: () => {
-        alert('✅ Leave request submitted');
-        this.loadLeaveHistory();
+    // Validate form
+    if (!this.leaveRequest.reason || !this.leaveRequest.startDate || !this.leaveRequest.endDate) {
+      alert('❌ Please fill in all required fields');
+      return;
+    }
+
+    // Format the leave request payload
+    const leavePayload = {
+      student: user.id,
+      reason: this.leaveRequest.reason,
+      start_date: this.leaveRequest.startDate,
+      end_date: this.leaveRequest.endDate,
+      details: this.leaveRequest.details,
+      status: 'Pending'
+    };
+
+    this.api.createLeave(leavePayload).subscribe({
+      next: (response) => {
+        alert('✅ Leave request submitted successfully');
+        this.loadLeaveHistory(user.id);
         this.closeLeaveModal();
         this.leaveRequest = { reason: '', startDate: '', endDate: '', details: '' };
       },
-      error: () => alert('❌ Error submitting leave'),
+      error: (err) => {
+        console.error('❌ Error submitting leave:', err);
+        alert('❌ Error submitting leave request. Please try again.');
+      }
     });
   }
 
-  // ==========================================
-  // ✅ MODALS
-  // ==========================================
   openLeaveModal() { this.isLeaveModalOpen = true; }
   closeLeaveModal() { this.isLeaveModalOpen = false; }
   toggleProfileModal() { this.isProfileModalOpen = !this.isProfileModalOpen; }
 
-  // ==========================================
-  // ✅ LOGOUT
-  // ==========================================
   logout() {
     localStorage.removeItem('user');
     window.location.href = '/login';
   }
 
-  // ==========================================
-  // ✅ AVERAGE GRADE
-  // ==========================================
   calculateAverageGrade() {
     if (!this.displayedMarks.length) return;
     const sum = this.displayedMarks.reduce((a, b) => a + b.score, 0);
     this.averageGrade = sum / this.displayedMarks.length;
   }
 
-  // ==========================================
-  // ✅ CHARTS
-  // ==========================================
   createAttendanceChart() {
     if (!this.attendance) return;
     const ctx = document.getElementById('attendancePieChart') as HTMLCanvasElement;
     if (!ctx) return;
-
     if (this.attendanceChart) this.attendanceChart.destroy();
 
     this.attendanceChart = new Chart(ctx, {
@@ -273,10 +243,9 @@ export class StudentDashboardComponent implements OnInit, AfterViewInit {
   }
 
   createGradesChart(data: any[]) {
-    if (!data) return;
+    if (!data || data.length === 0) return;
     const ctx = document.getElementById('gradesBarChart') as HTMLCanvasElement;
     if (!ctx) return;
-
     if (this.gradesChart) this.gradesChart.destroy();
 
     this.gradesChart = new Chart(ctx, {
@@ -300,5 +269,10 @@ export class StudentDashboardComponent implements OnInit, AfterViewInit {
         scales: { y: { beginAtZero: true, max: 100 } },
       }
     });
+  }
+
+  ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }

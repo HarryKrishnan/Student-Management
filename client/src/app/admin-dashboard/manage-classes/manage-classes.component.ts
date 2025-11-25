@@ -187,4 +187,13 @@ export class ManageClassesComponent implements OnInit {
       return className.includes(term) || teacherName.includes(term);
     });
   }
+
+  // ✅ Get teacher subject by teacher ID
+  getTeacherSubject(teacherId: number): string {
+    if (!teacherId || !Array.isArray(this.teachers)) {
+      return '-';
+    }
+    const teacher = this.teachers.find(t => t.id === teacherId);
+    return teacher?.subject || '-';
+  }
 }

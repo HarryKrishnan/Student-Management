@@ -89,7 +89,7 @@
     <table>
       <thead>
         <tr>
-          <th>#</th><th>Name</th><th>Email</th><th>Role</th><th>Subject</th><th>Class</th><th>Division</th>
+          <th>#</th><th>Name</th><th>Email</th><th>Role</th><th>Details</th>
         </tr>
       </thead>
 
@@ -98,10 +98,8 @@
           <td>{{ i+1 }}</td>
           <td>{{ u.name }}</td>
           <td>{{ u.email }}</td>
-          <td>{{ u.role }}</td>
-          <td>{{ u.subject || "-" }}</td>
-          <td>{{ u.classNumber || "-" }}</td>
-          <td>{{ u.division || "-" }}</td>
+          <td>{{ u.role | titlecase }}</td>
+          <td>{{ getUserDetails(u) }}</td>
         </tr>
       </tbody>
     </table>

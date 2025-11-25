@@ -14,29 +14,38 @@ export class TeacherRoleSelectComponent {
 
   user: any = null;
   classAssigned: any = null;
+  isClassTeacher: boolean = false;
 
   constructor(private api: ApiService, private router: Router) {}
 
   ngOnInit() {
     this.user = JSON.parse(localStorage.getItem('user') || '{}');
 
-    // ✅ Fetch assigned class
-    this.api.getTeacherClass(this.user.id).subscribe({
-      next: (res) => {
-        if (res.assigned) {
-          this.classAssigned = res.class;
+    // Check if this teacher is a class teacher
+    this.api.getClassForClassTeacher(this.user.id).subscribe({
+      next: (cls: any) => {
+        if (cls && cls.id) {
+          this.classAssigned = cls;
+          this.isClassTeacher = true;
+        } else {
+          this.classAssigned = null;
+          this.isClassTeacher = false;
         }
       },
-      error: () => {}
+      error: () => {
+        this.classAssigned = null;
+        this.isClassTeacher = false;
+      }
     });
   }
 
   goToClassTeacher() {
-    if (!this.classAssigned) {
+    if (!this.isClassTeacher || !this.classAssigned) {
       alert("❌ You are not assigned as a Class Teacher.");
       return;
     }
-    this.router.navigate(['/teacher/class-dashboard', this.classAssigned.id]);
+    // Redirect to the class teacher dashboard for the assigned class
+    this.router.navigate(['/class-teacher-dashboard', this.classAssigned.id]);
   }
 
   goToSubjectTeacher() {

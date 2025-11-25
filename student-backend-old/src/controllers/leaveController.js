@@ -7,6 +7,12 @@ import { User } from "../models/user.js";
 export const applyLeave = async (req, res) => {
   try {
     const studentId = req.params.id;
+    console.log("##################################################################3");
+    console.log("req.params:", JSON.stringify(req.params, null, 2));
+    console.log("studentId:", studentId);
+    print("##################################################################3")
+    print(req.params)
+    print(studentId)
     const { reason, startDate, endDate, details } = req.body;
 
     const student = await User.findOne({

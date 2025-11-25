@@ -36,14 +36,15 @@ export class EventsComponent implements OnInit {
       next: (res: any) => {
         console.log('Events API Response:', res);
 
-        // Handle both response formats
-        if (res.events) {
-          this.events = res.events;
-        } else if (Array.isArray(res)) {
+        // Handle response - API now returns array directly
+        if (Array.isArray(res)) {
           this.events = res;
+        } else if (res?.events && Array.isArray(res.events)) {
+          this.events = res.events;
         } else {
           this.events = [];
         }
+        console.log('Events loaded:', this.events);
       },
       error: (e) => console.error('events load error', e),
     });

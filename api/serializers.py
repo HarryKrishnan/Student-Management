@@ -29,12 +29,26 @@ class AttendanceSerializer(serializers.ModelSerializer):
         model = Attendance
         fields = '__all__'
 
+
 class LeaveSerializer(serializers.ModelSerializer):
-    student_name = serializers.CharField(source='student.name', read_only=True)
-    
+    # Make student a proper writable FK field
+    student = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(role='student')
+    )
+
     class Meta:
         model = Leave
-        fields = '__all__'
+        fields = [
+            'student_id',
+            'reason',
+            'start_date',
+            'end_date',
+            'details',
+            'status',
+            'created_at',
+            'updated_at',
+        ]
+        read_only_fields = ['created_at', 'updated_at']
 
 class SubjectSerializer(serializers.ModelSerializer):
     class Meta:

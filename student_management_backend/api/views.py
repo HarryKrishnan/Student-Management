@@ -1,4 +1,4 @@
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework import status, viewsets
@@ -130,6 +130,21 @@ class ClassViewSet(viewsets.ModelViewSet):
     serializer_class = ClassSerializer
     permission_classes = [AllowAny]
 
+    @action(detail=False, methods=['get'])
+    def by_class_teacher(self, request):
+        """Get the class for which this teacher is the class teacher"""
+        teacher_id = request.query_params.get('teacher_id')
+        
+        if not teacher_id:
+            return Response({'detail': 'teacher_id parameter required'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            class_obj = Class.objects.get(class_teacher_id=teacher_id)
+            serializer = self.get_serializer(class_obj)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except Class.DoesNotExist:
+            return Response({'detail': 'No class found for this teacher'}, status=status.HTTP_404_NOT_FOUND)
+
 # Attendance ViewSet
 class AttendanceViewSet(viewsets.ModelViewSet):
     queryset = Attendance.objects.all()
@@ -151,7 +166,56 @@ class AttendanceViewSet(viewsets.ModelViewSet):
         
         return queryset.order_by('-date')
 
-# Leave ViewSet
+# class LeaveViewSet(viewsets.ModelViewSet):
+#     queryset = Leave.objects.all()
+#     serializer_class = LeaveSerializer
+#     permission_classes = [AllowAny]
+    
+#     def get_queryset(self):
+#         queryset = Leave.objects.all()
+#         student_id = self.request.query_params.get('student')
+#         status_filter = self.request.query_params.get('status')
+        
+#         if student_id:
+#             queryset = queryset.filter(student_id=student_id)
+#         if status_filter:
+#             queryset = queryset.filter(status=status_filter)
+        
+#         return queryset.order_by('-created_at')
+    
+#     def create(self, request, *args, **kwargs):
+#         # 🔍 Debug: see exactly what frontend sends
+#         print("LEAVE CREATE RAW DATA:", request.data)
+
+#         data = request.data.copy()
+
+#         # ✅ Try to normalize different key names from frontend
+#         if 'student' not in data or not data.get('student'):
+#             # Support studentId / student_id / studentID just in case
+#             for key in ('studentId', 'student_id', 'studentID'):
+#                 if key in data and data.get(key):
+#                     data['student'] = data[key]
+#                     break
+
+#         # If still missing -> clean 400 instead of DB crash
+#         if 'student' not in data or not data.get('student'):
+#             return Response(
+#                 {"detail": "Field 'student' (student id) is required."},
+#                 status=status.HTTP_400_BAD_REQUEST
+#             )
+
+#         serializer = self.get_serializer(data=data)
+#         serializer.is_valid(raise_exception=True)
+#         self.perform_create(serializer)
+#         return Response(serializer.data, status=status.HTTP_201_CREATED)
+    
+#     # ✅ Allow partial updates via PATCH
+#     def partial_update(self, request, *args, **kwargs):
+#         print(request.data)
+#         kwargs['partial'] = True
+#         return super().update(request, *args, **kwargs)
+
+
 class LeaveViewSet(viewsets.ModelViewSet):
     queryset = Leave.objects.all()
     serializer_class = LeaveSerializer
@@ -168,6 +232,60 @@ class LeaveViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(status=status_filter)
         
         return queryset.order_by('-created_at')
+    
+    def create(self, request, *args, **kwargs):
+        print("LEAVE CREATE RAW DATA:", request.data)
+
+        serializer = self.get_serializer(data=request.data)
+        print(serializer.initial_data)
+        serializer.is_valid(raise_exception=True)
+
+        # 🔍 See what DRF actually passes to the model
+        print("LEAVE VALIDATED DATA:", serializer.validated_data)
+
+        self.perform_create(serializer)
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def partial_update(self, request, *args, **kwargs):
+        print(request.data)
+        kwargs['partial'] = True
+        return super().update(request, *args, **kwargs)
+
+# Leave ViewSet
+# class LeaveViewSet(viewsets.ModelViewSet):
+#     queryset = Leave.objects.all()
+#     serializer_class = LeaveSerializer
+#     permission_classes = [AllowAny]
+    
+#     def get_queryset(self):
+#         queryset = Leave.objects.all()
+#         student_id = self.request.query_params.get('student')
+#         status_filter = self.request.query_params.get('status')
+        
+#         if student_id:
+#             queryset = queryset.filter(student_id=student_id)
+#         if status_filter:
+#             queryset = queryset.filter(status=status_filter)
+        
+#         return queryset.order_by('-created_at')
+#     def create(self, request, *args, **kwargs):
+#         data = request.data.copy()
+
+#         # 🔴 If frontend sends "studentId", map it to "student"
+#         if 'student' not in data and 'studentId' in data:
+#             data['student'] = data['studentId']
+
+#         serializer = self.get_serializer(data=data)
+#         serializer.is_valid(raise_exception=True)
+#         self.perform_create(serializer)
+#         return Response(serializer.data, status=status.HTTP_201_CREATED)
+    
+#     # ✅ Allow partial updates via PATCH
+#     def partial_update(self, request, *args, **kwargs):
+#         print(request.data)
+#         kwargs['partial'] = True
+#         return super().update(request, *args, **kwargs)
 
 # Subject ViewSet
 class SubjectViewSet(viewsets.ModelViewSet):

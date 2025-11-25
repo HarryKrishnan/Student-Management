@@ -203,4 +203,15 @@ export class ManageUsersComponent implements OnInit {
     }
     return '-';
   }
+
+  getUserDetails(user: any): string {
+    if (user.role === 'student') {
+      const className = user.className || user.classNumber || '-';
+      const division = user.division || '-';
+      return `${className}${division}`;
+    } else if (user.role === 'teacher') {
+      return user.subject || '-';
+    }
+    return '-';
+  }
 }

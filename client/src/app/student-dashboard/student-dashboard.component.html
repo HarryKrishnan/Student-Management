@@ -216,7 +216,7 @@
           <h4>Your Past Requests</h4>
           <ul *ngIf="pastLeaveRequests.length > 0; else noRequests">
             <li *ngFor="let req of pastLeaveRequests">
-              {{ req.startDate | date }} - {{ req.reason }}
+              {{ req.start_date | date }} - {{ req.reason }}
               <span [ngClass]="{
                 'status-pending': req.status === 'Pending',
                 'status-approved': req.status === 'Approved',

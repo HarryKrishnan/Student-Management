@@ -9,25 +9,24 @@
 
     <form (ngSubmit)="addSubject()" class="subject-form">
 
-      <!-- ✅ Subject Name Input -->
-      <div class="form-group">
-        <label>Subject Name</label>
-        <input type="text" [(ngModel)]="newSubject.name" name="subjectName"
-          placeholder="Enter subject name (e.g., Physics, Chemistry)" required />
-      </div>
-
       <!-- ✅ Teacher Dropdown -->
       <div class="form-group">
         <label>Teacher</label>
         <select [(ngModel)]="newSubject.teacherId" name="teacher" required>
           <option value="" disabled selected>Select Teacher</option>
           <option *ngFor="let t of teachers" [value]="t.id">
-            {{ t.name }}
+            {{ t.name }} ({{ t.subject }})
           </option>
         </select>
       </div>
 
-      <button type="submit" class="add-btn">💾 Add Subject</button>
+      <!-- ✅ Display Selected Teacher's Subject -->
+      <div class="form-group" *ngIf="newSubject.teacherId">
+        <label>Subject to Add</label>
+        <input type="text" [value]="getTeacherSubject(newSubject.teacherId)" disabled class="subject-display" />
+      </div>
+
+      <button type="submit" class="add-btn" [disabled]="!newSubject.teacherId">💾 Add Subject</button>
     </form>
 
     <p *ngIf="message" class="success">{{ message }}</p>

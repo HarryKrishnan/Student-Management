@@ -7,7 +7,7 @@ import { map } from 'rxjs/operators';
   providedIn: 'root'
 })
 export class ApiService {
-  private baseUrl = 'http://localhost:8000/api'; // Update with your Django backend URL
+  private baseUrl = 'http://localhost:8000/api'; // Django backend URL
 
   constructor(private http: HttpClient) {}
 
@@ -18,6 +18,14 @@ export class ApiService {
         'Content-Type': 'application/json'
       })
     };
+  }
+
+  // ========== Class Teacher ==========
+  getClassForClassTeacher(teacherId: number): Observable<any> {
+    return this.http.get(
+      `${this.baseUrl}/classes/by_class_teacher/?teacher_id=${teacherId}`,
+      this.getHttpOptions()
+    );
   }
 
   // ========== Authentication ==========
@@ -55,7 +63,6 @@ export class ApiService {
   }
 
   getStudentsByTeacher(teacherId: number): Observable<any> {
-    // First get the teacher's class, then get students
     return this.getTeacherClass(teacherId).pipe(
       map((classData: any) => {
         if (classData && classData.class_number && classData.division) {
@@ -92,7 +99,6 @@ export class ApiService {
   }
 
   getTeacherClass(teacherId: number): Observable<any> {
-    // Get class where teacher is the class teacher
     return this.http.get(`${this.baseUrl}/classes/?teacherId=${teacherId}`, this.getHttpOptions()).pipe(
       map((response: any) => {
         if (Array.isArray(response) && response.length > 0) {
@@ -123,7 +129,11 @@ export class ApiService {
   }
 
   getAttendanceByStudent(studentId: number): Observable<any> {
-    return this.http.get(`${this.baseUrl}/attendance/?student=${studentId}`, this.getHttpOptions());
+    return this.http.get(`${this.baseUrl}/attendance/?student=${studentId}`, this.getHttpOptions()).pipe(
+      map((response: any) =>
+        response?.results ? response.results : Array.isArray(response) ? response : []
+      )
+    );
   }
 
   getAttendanceByDate(date: string): Observable<any> {
@@ -135,7 +145,6 @@ export class ApiService {
   }
 
   getTodayAttendance(classId: number, date: string): Observable<any> {
-    // Get attendance for a specific class and date
     return this.getClassById(classId).pipe(
       map((classData: any) => {
         if (classData) {
@@ -164,12 +173,25 @@ export class ApiService {
     return this.http.get(`${this.baseUrl}/leaves/`, this.getHttpOptions());
   }
 
+  getClassLeaveRequests(classId: number): Observable<any> {
+    // Assumes backend supports filtering leaves by classId
+    return this.http.get(`${this.baseUrl}/leaves/?class_id=${classId}`, this.getHttpOptions());
+  }
+
   getAllLeaveRequests(): Observable<any> {
-    return this.getAllLeaves();
+    return this.http.get(`${this.baseUrl}/leaves/`, this.getHttpOptions()).pipe(
+      map((response: any) =>
+        response?.results ? response.results : Array.isArray(response) ? response : []
+      )
+    );
   }
 
   getLeavesByStudent(studentId: number): Observable<any> {
-    return this.http.get(`${this.baseUrl}/leaves/?student=${studentId}`, this.getHttpOptions());
+    return this.http.get(`${this.baseUrl}/leaves/?student=${studentId}`, this.getHttpOptions()).pipe(
+      map((response: any) =>
+        response?.results ? response.results : Array.isArray(response) ? response : []
+      )
+    );
   }
 
   getLeaveHistory(studentId: number): Observable<any> {
@@ -180,35 +202,16 @@ export class ApiService {
     return this.http.get(`${this.baseUrl}/leaves/?status=${status}`, this.getHttpOptions());
   }
 
-  getClassLeaveRequests(classId: number): Observable<any> {
-    // Get leaves for students in a specific class
-    return this.getClassById(classId).pipe(
-      map((classData: any) => {
-        if (classData) {
-          const className = `${classData.class_number}`;
-          const division = classData.division;
-          // Filter leaves by class students
-          return this.http.get(`${this.baseUrl}/leaves/`, this.getHttpOptions());
-        }
-        return { leaves: [] };
-      })
-    );
-  }
-
   createLeave(leaveData: any): Observable<any> {
     return this.http.post(`${this.baseUrl}/leaves/`, leaveData, this.getHttpOptions());
   }
 
   applyLeave(studentId: number, leaveData: any): Observable<any> {
-    const payload = {
-      ...leaveData,
-      student: studentId
-    };
-    return this.createLeave(payload);
+    return this.createLeave({ ...leaveData, student: studentId });
   }
 
   updateLeave(id: number, leaveData: any): Observable<any> {
-    return this.http.put(`${this.baseUrl}/leaves/${id}/`, leaveData, this.getHttpOptions());
+    return this.http.patch(`${this.baseUrl}/leaves/${id}/`, leaveData, this.getHttpOptions());
   }
 
   approveLeave(leaveId: number): Observable<any> {
@@ -228,50 +231,33 @@ export class ApiService {
     return this.http.get(`${this.baseUrl}/subjects/`, this.getHttpOptions());
   }
 
-  getSubjectsByClass(className: string): Observable<any> {
-    return this.http.get(`${this.baseUrl}/subjects/?className=${className}`, this.getHttpOptions());
-  }
-
-  getStudentSubjects(studentId: number): Observable<any> {
-    // Get subjects for a student's class
-    return this.getUserById(studentId).pipe(
-      map((student: any) => {
-        if (student && student.className) {
-          return this.getSubjectsByClass(student.className);
-        }
-        return { subjects: [] };
-      })
-    );
-  }
-
-  getTeacherSubjects(teacherId: number): Observable<any> {
-    // Get subjects taught by a teacher
-    return this.getUserById(teacherId).pipe(
-      map((teacher: any) => {
-        if (teacher && teacher.subject) {
-          // Return subjects where this teacher is assigned
-          return this.http.get(`${this.baseUrl}/subjects/`, this.getHttpOptions());
-        }
-        return { subjects: [] };
-      })
-    );
-  }
-
   createSubject(subjectData: any): Observable<any> {
     return this.http.post(`${this.baseUrl}/subjects/`, subjectData, this.getHttpOptions());
-  }
-
-  updateSubject(id: number, subjectData: any): Observable<any> {
-    return this.http.put(`${this.baseUrl}/subjects/${id}/`, subjectData, this.getHttpOptions());
   }
 
   deleteSubject(id: number): Observable<any> {
     return this.http.delete(`${this.baseUrl}/subjects/${id}/`, this.getHttpOptions());
   }
 
+  getSubjectsByClass(className: string): Observable<any> {
+    return this.http.get(`${this.baseUrl}/subjects/?className=${className}`, this.getHttpOptions());
+  }
+
+  getStudentSubjects(studentId: number): Observable<any> {
+    return this.getUserById(studentId).pipe(
+      map((student: any) =>
+        student?.className ? this.getSubjectsByClass(student.className) : { subjects: [] }
+      )
+    );
+  }
+
   // ========== Events ==========
   getAllEvents(): Observable<any> {
-    return this.http.get(`${this.baseUrl}/events/`, this.getHttpOptions());
+    return this.http.get(`${this.baseUrl}/events/`, this.getHttpOptions()).pipe(
+      map((response: any) =>
+        response?.results ? response.results : Array.isArray(response) ? response : []
+      )
+    );
   }
 
   getAdminEvents(): Observable<any> {
@@ -283,31 +269,26 @@ export class ApiService {
   }
 
   getEventsByClass(className: string): Observable<any> {
-    return this.http.get(`${this.baseUrl}/events/?className=${className}`, this.getHttpOptions());
+    return this.http.get(`${this.baseUrl}/events/?className=${className}`, this.getHttpOptions()).pipe(
+      map((response: any) =>
+        response?.results ? response.results : Array.isArray(response) ? response : []
+      )
+    );
   }
 
   getClassEvents(classId: number): Observable<any> {
-    // Get events for a specific class
     return this.getClassById(classId).pipe(
-      map((classData: any) => {
-        if (classData) {
-          const className = `${classData.class_number}`;
-          return this.getEventsByClass(className);
-        }
-        return { events: [] };
-      })
+      map((classData: any) =>
+        classData ? this.getEventsByClass(`${classData.class_number}`) : { events: [] }
+      )
     );
   }
 
   getStudentEvents(studentId: number): Observable<any> {
-    // Get events for a student's class
     return this.getUserById(studentId).pipe(
-      map((student: any) => {
-        if (student && student.className) {
-          return this.getEventsByClass(student.className);
-        }
-        return { events: [] };
-      })
+      map((student: any) =>
+        student?.className ? this.getEventsByClass(student.className) : { events: [] }
+      )
     );
   }
 
@@ -321,5 +302,11 @@ export class ApiService {
 
   deleteEvent(id: number): Observable<any> {
     return this.http.delete(`${this.baseUrl}/events/${id}/`, this.getHttpOptions());
+  }
+
+  // ========== Teacher Subjects ==========
+  getTeacherSubjects(teacherId: number): Observable<any> {
+    // Assumes backend supports filtering subjects by teacherId
+    return this.http.get(`${this.baseUrl}/subjects/?teacher_id=${teacherId}`, this.getHttpOptions());
   }
 }
